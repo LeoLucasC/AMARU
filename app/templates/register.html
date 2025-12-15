@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Rainblur</title>
+    
+    <link href="{{ url_for('static', filename='css/output.css') }}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/gh/alpinejs/alpine@v2.x.x/dist/alpine.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.3/Chart.min.js"></script>
+
+    <style>
+        .bg-sidebar { background: #1e3a8a; } /* Azul oscuro */
+        .active-nav-link { background: #1d4ed8; border-left: 4px solid #60a5fa; }
+        .nav-item:hover { background: #1e40af; }
+        /* Modal Transitions */
+        [x-cloak] { display: none !important; }
+    </style>
+</head>
+
+<body class="bg-gray-100 font-sans flex" x-data="{ currentTab: 'asistencia', showRegisterModal: false }">
+
+    <aside class="relative bg-sidebar h-screen w-64 hidden sm:flex flex-col shadow-xl">
+        <div class="p-6">
+            <a href="#" class="text-white text-3xl font-bold uppercase hover:text-gray-300">Rainblur</a>
+        </div>
+        
+        <nav class="text-white text-base font-semibold pt-3 flex-grow">
+            <a href="#" @click.prevent="currentTab = 'asistencia'" 
+               :class="currentTab === 'asistencia' ? 'active-nav-link' : 'opacity-75 hover:opacity-100'"
+               class="flex items-center text-white py-4 pl-6 nav-item transition duration-200">
+                <i class="fas fa-clock mr-3"></i> Asistencia & Historial
+            </a>
+            
+            <a href="#" @click.prevent="currentTab = 'empleados'" 
+               :class="currentTab === 'empleados' ? 'active-nav-link' : 'opacity-75 hover:opacity-100'"
+               class="flex items-center text-white py-4 pl-6 nav-item transition duration-200">
+                <i class="fas fa-users mr-3"></i> Lista de Empleados
+            </a>
+
+            <a href="#" @click.prevent="currentTab = 'estadisticas'" 
+               :class="currentTab === 'estadisticas' ? 'active-nav-link' : 'opacity-75 hover:opacity-100'"
+               class="flex items-center text-white py-4 pl-6 nav-item transition duration-200">
+                <i class="fas fa-chart-bar mr-3"></i> Estadísticas
+            </a>
+        </nav>
+
+        <a href="{{ url_for('logout') }}" class="w-full bg-blue-900 text-white flex items-center justify-center py-4 hover:bg-blue-800 transition duration-200">
+            <i class="fas fa-sign-out-alt mr-3"></i> Cerrar Sesión
+        </a>
+    </aside>
+
+    <div class="w-full flex flex-col h-screen overflow-y-hidden">
+        
+        <header class="w-full bg-white py-4 px-6 shadow-sm flex justify-between items-center z-10">
+            <div class="flex flex-col">
+                <span class="text-xl font-bold text-gray-800">Panel de Administración</span>
+                <span class="text-xs text-gray-500">Bienvenido, {{ user.username }}</span>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <button onclick="retrainModel()" class="bg-indigo-100 text-indigo-700 hover:bg-indigo-200 font-semibold py-2 px-4 rounded shadow-sm text-sm transition">
+                    <i class="fas fa-sync-alt mr-2"></i> Reentrenar IA
+                </button>
+                <button @click="showRegisterModal = true" class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded shadow-md transition flex items-center">
+                    <i class="fas fa-user-plus mr-2"></i> Nuevo Trabajador
+                </button>
+            </div>
+        </header>
+
+        <div class="w-full overflow-x-hidden border-t flex flex-col p-6 overflow-y-auto bg-gray-50">
+            
+            <div x-show="currentTab === 'asistencia'" x-cloak class="transition-opacity duration-300">
+                <h2 class="text-2xl font-bold mb-4 text-gray-700 border-b pb-2">Registro de Entradas y Salidas</h2>
+                
+                <div class="bg-white shadow-lg rounded-lg overflow-hidden">
+                    <table class="min-w-full leading-normal">
+                        <thead>
+                            <tr class="bg-gray-100 text-gray-600 uppercase text-sm leading-normal">
+                                <th class="py-3 px-6 text-left">Empleado</th>
+                                <th class="py-3 px-6 text-center">Evento</th>
+                                <th class="py-3 px-6 text-center">Hora</th>
+                                <th class="py-3 px-6 text-center">Fecha</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-gray-600 text-sm font-light">
+                            {% for record in attendances %}
+                            <tr class="border-b border-gray-200 hover:bg-gray-50 transition">
+                                <td class="py-3 px-6 text-left whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="mr-3">
+                                            <div class="rounded-full h-10 w-10 bg-blue-100 flex items-center justify-center text-blue-500">
+                                                <i class="fas fa-user"></i>
+                                            </div>
+                                        </div>
+                                        <span class="font-medium text-gray-800 text-base">
+                                            {{ record.user.username }}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="py-3 px-6 text-center">
+                                    {% if record.type == 'ENTRADA' %}
+                                    <span class="bg-green-200 text-green-700 py-1 px-3 rounded-full text-xs font-bold">
+                                        <i class="fas fa-sign-in-alt mr-1"></i> ENTRADA
+                                    </span>
+                                    {% else %}
+                                    <span class="bg-red-200 text-red-700 py-1 px-3 rounded-full text-xs font-bold">
+                                        <i class="fas fa-sign-out-alt mr-1"></i> SALIDA
+                                    </span>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3 px-6 text-center font-bold text-gray-700">
+                                    {{ record.timestamp.strftime('%H:%M:%S') }}
+                                </td>
+                                <td class="py-3 px-6 text-center">
+                                    {{ record.timestamp.strftime('%d/%m/%Y') }}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-gray-500">No hay registros de asistencia aún.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div x-show="currentTab === 'empleados'" x-cloak style="display: none;">
+                <h2 class="text-2xl font-bold mb-4 text-gray-700 border-b pb-2">Directorio de Personal</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {% for u in users %}
+                    <div class="bg-white rounded-lg shadow p-6 flex items-center space-x-4 hover:shadow-lg transition">
+                        <div class="h-12 w-12 rounded-full bg-gray-200 flex items-center justify-center text-xl text-gray-500">
+                            {{ u.username[0].upper() }}
+                        </div>
+                        <div class="flex-1">
+                            <h3 class="text-lg font-bold text-gray-800">{{ u.username }}</h3>
+                            <p class="text-sm text-gray-500"><i class="fas fa-phone-alt mr-1"></i> {{ u.phone }}</p>
+                            <p class="text-sm text-gray-500"><i class="fas fa-globe mr-1"></i> {{ u.country }}</p>
+                        </div>
+                        <div>
+                            {% if u.is_admin %}
+                                <span class="bg-purple-100 text-purple-600 text-xs px-2 py-1 rounded font-bold">ADMIN</span>
+                            {% else %}
+                                <span class="bg-blue-100 text-blue-600 text-xs px-2 py-1 rounded font-bold">USER</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div x-show="currentTab === 'estadisticas'" x-cloak style="display: none;">
+                <h2 class="text-2xl font-bold mb-4 text-gray-700 border-b pb-2">Estadísticas Generales</h2>
+                <div class="flex flex-wrap">
+                    <div class="w-full lg:w-1/2 pr-0 lg:pr-2 mb-4">
+                        <div class="bg-white rounded shadow p-4">
+                            <h3 class="font-bold text-gray-600 mb-2">Registros por País (Simulado)</h3>
+                            <canvas id="chartOne"></canvas>
+                        </div>
+                    </div>
+                    <div class="w-full lg:w-1/2 pl-0 lg:pl-2 mb-4">
+                        <div class="bg-white rounded shadow p-4">
+                            <h3 class="font-bold text-gray-600 mb-2">Actividad Semanal (Simulado)</h3>
+                            <canvas id="chartTwo"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div x-show="showRegisterModal" style="display: none;" class="fixed inset-0 z-50 overflow-y-auto">
+        <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+            <div class="fixed inset-0 transition-opacity" aria-hidden="true">
+                <div class="absolute inset-0 bg-gray-900 opacity-75"></div>
+            </div>
+
+            <div class="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg w-full">
+                <div class="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                    <div class="sm:flex sm:items-start">
+                        <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                            <h3 class="text-xl leading-6 font-bold text-gray-900 mb-4 border-b pb-2" id="modal-title">
+                                <i class="fas fa-user-plus text-green-500 mr-2"></i> Registrar Nuevo Empleado
+                            </h3>
+                            
+                            <form id="reg-form" class="space-y-3">
+                                <div>
+                                    <label class="block text-sm font-bold text-gray-700">Usuario</label>
+                                    <input type="text" id="reg-username" class="w-full border rounded p-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Ej. juanperez" required>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700">Teléfono</label>
+                                        <input type="text" id="reg-phone" class="w-full border rounded p-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="+51..." required>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-bold text-gray-700">País</label>
+                                        <input type="text" id="reg-country" class="w-full border rounded p-2 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Perú" required>
+                                    </div>
+                                </div>
+                                <div class="flex items-center py-2">
+                                    <input type="checkbox" id="reg-is-admin" class="h-4 w-4 text-blue-600">
+                                    <label for="reg-is-admin" class="ml-2 block text-sm text-gray-900 font-bold">¿Asignar rol de Administrador?</label>
+                                </div>
+
+                                <div class="border-2 border-dashed border-gray-300 rounded-lg p-2 bg-gray-50 flex flex-col items-center justify-center">
+                                    <div class="relative rounded overflow-hidden shadow mb-2" style="width: 320px; height: 240px;">
+                                        <video id="video-reg" width="320" height="240" autoplay class="object-cover bg-black"></video>
+                                        <canvas id="canvas-reg" width="320" height="240" class="hidden"></canvas>
+                                    </div>
+                                    <p id="status-reg" class="text-sm font-semibold text-blue-600">Listo para capturar.</p>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gray-100 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                    <button id="btn-capture" type="button" class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-blue-600 text-base font-medium text-white hover:bg-blue-700 focus:outline-none sm:ml-3 sm:w-auto sm:text-sm transition">
+                        <i class="fas fa-camera mr-2 mt-1"></i> Iniciar Captura
+                    </button>
+                    <button @click="showRegisterModal = false; stopCamera()" type="button" class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm transition">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURACIÓN DE GRÁFICOS (ChartJS) ---
+        // Puedes conectar esto con datos reales de Flask si lo deseas
+        var chartOne = document.getElementById('chartOne');
+        if (chartOne) {
+            new Chart(chartOne, {
+                type: 'bar',
+                data: {
+                    labels: ['Perú', 'México', 'Chile', 'Argentina'],
+                    datasets: [{
+                        label: '# Usuarios',
+                        data: [12, 5, 3, 2],
+                        backgroundColor: 'rgba(54, 162, 235, 0.5)'
+                    }]
+                }
+            });
+        }
+        var chartTwo = document.getElementById('chartTwo');
+        if (chartTwo) {
+            new Chart(chartTwo, {
+                type: 'line',
+                data: {
+                    labels: ['Lun', 'Mar', 'Mie', 'Jue', 'Vie'],
+                    datasets: [{
+                        label: 'Asistencias',
+                        data: [10, 15, 8, 12, 20],
+                        borderColor: 'rgba(75, 192, 192, 1)',
+                        fill: false
+                    }]
+                }
+            });
+        }
+
+        // --- 2. LÓGICA DE REENTRENAMIENTO ---
+        function retrainModel() {
+            if(!confirm("⚠️ ¿Estás seguro de reentrenar el modelo con los nuevos usuarios?\nEsto puede tomar unos minutos.")) return;
+            
+            fetch('/api/retrain', {method: 'POST'})
+                .then(r => r.json())
+                .then(d => {
+                    if(d.success) alert(d.message);
+                    else alert("Error: " + d.message);
+                })
+                .catch(e => alert("Error de conexión: " + e));
+        }
+
+        // --- 3. LÓGICA DE REGISTRO (Cámara y Envío) ---
+        const videoReg = document.getElementById('video-reg');
+        const canvasReg = document.getElementById('canvas-reg');
+        const ctxReg = canvasReg.getContext('2d');
+        const statusReg = document.getElementById('status-reg');
+        const btnCapture = document.getElementById('btn-capture');
+        let photos = [];
+        let streamObj = null;
+
+        // Función para iniciar cámara (se llama al abrir modal con Alpine watch o manualmente)
+        // Alpine 'watch' es complejo de inyectar aquí sin setup, así que usaremos un listener en el botón "Nuevo Trabajador"
+        document.querySelector('[x-data]').addEventListener('alpine:init', () => {
+             Alpine.watch('showRegisterModal', value => {
+                 if(value) startCamera();
+                 else stopCamera();
+             })
+        });
+        
+        // Alternativa simple: iniciar cámara siempre que se cargue la página es mala práctica,
+        // mejor iniciarla cuando se hace clic en "Nuevo Trabajador".
+        // Añadimos lógica al botón de apertura:
+        document.querySelector('button[class*="bg-green-500"]').addEventListener('click', startCamera);
+
+        function startCamera() {
+            navigator.mediaDevices.getUserMedia({ video: true })
+                .then(stream => {
+                    streamObj = stream;
+                    videoReg.srcObject = stream;
+                    photos = [];
+                    statusReg.innerText = "Cámara activa. Capturaremos 20 fotos.";
+                    btnCapture.disabled = false;
+                    btnCapture.classList.remove('opacity-50', 'cursor-not-allowed');
+                    btnCapture.innerHTML = '<i class="fas fa-camera mr-2 mt-1"></i> Iniciar Captura';
+                })
+                .catch(err => statusReg.innerText = "Error cámara: " + err);
+        }
+
+        function stopCamera() {
+            if (streamObj) {
+                streamObj.getTracks().forEach(track => track.stop());
+                videoReg.srcObject = null;
+            }
+        }
+
+        btnCapture.addEventListener('click', () => {
+            // Validar campos antes de capturar
+            const userVal = document.getElementById('reg-username').value;
+            if(!userVal) { alert("Ingresa un nombre de usuario primero."); return; }
+
+            photos = [];
+            btnCapture.disabled = true;
+            btnCapture.classList.add('opacity-50', 'cursor-not-allowed');
+            statusReg.innerText = "Capturando... Mantén la pose.";
+            takePhotos(0);
+        });
+
+        function takePhotos(count) {
+            if (count >= 20) {
+                submitRegistration();
+                return;
+            }
+            ctxReg.drawImage(videoReg, 0, 0, 320, 240);
+            photos.push(canvasReg.toDataURL('image/jpeg', 0.8));
+            statusReg.innerText = `Capturando imagen ${count + 1} de 20...`;
+            // Pequeño delay de 200ms entre fotos
+            setTimeout(() => takePhotos(count + 1), 200);
+        }
+
+        function submitRegistration() {
+            statusReg.innerText = "Enviando datos al servidor...";
+            
+            const data = {
+                username: document.getElementById('reg-username').value,
+                phone: document.getElementById('reg-phone').value,
+                country: document.getElementById('reg-country').value,
+                is_admin: document.getElementById('reg-is-admin').checked,
+                photos: photos
+            };
+
+            fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(r => r.json())
+            .then(res => {
+                if(res.success) {
+                    alert(res.message);
+                    location.reload(); // Recargar para ver al nuevo usuario en la lista
+                } else {
+                    alert("Error en registro: " + res.message);
+                    btnCapture.disabled = false;
+                    btnCapture.classList.remove('opacity-50');
+                    statusReg.innerText = "Error. Intenta de nuevo.";
+                }
+            })
+            .catch(err => {
+                alert("Error de red: " + err);
+                btnCapture.disabled = false;
+            });
+        }
+    </script>
+</body>
+</html>

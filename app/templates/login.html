@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistema de Asistencia - Amaru</title>
+    
+    <link href="{{ url_for('static', filename='css/output.css') }}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #FF6B6B;
+            --secondary-color: #4ECDC4;
+            --accent-color: #FFD166;
+            --dark-color: #1A1A2E;
+            --light-color: #F8F9FA;
+            --gradient-primary: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%);
+            --gradient-secondary: linear-gradient(135deg, #4ECDC4 0%, #44A08D 100%);
+            --gradient-accent: linear-gradient(135deg, #FFD166 0%, #FFB347 100%);
+            --gradient-dark: linear-gradient(135deg, #1A1A2E 0%, #16213E 100%);
+            --gradient-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 100%);
+            --shadow-lg: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            --shadow-xl: 0 35px 80px -20px rgba(0, 0, 0, 0.7);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--gradient-dark);
+            color: var(--light-color);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Partículas animadas de fondo */
+        .particles-container {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--primary-color);
+            opacity: 0;
+            animation: floatParticle 20s infinite linear;
+        }
+
+        .particle:nth-child(2n) {
+            background: var(--secondary-color);
+        }
+
+        .particle:nth-child(3n) {
+            background: var(--accent-color);
+        }
+
+        /* Animaciones */
+        @keyframes floatParticle {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.3;
+            }
+            90% {
+                opacity: 0.3;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { 
+                background-position: 0% 50%; 
+            }
+            50% { 
+                background-position: 100% 50%; 
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { 
+                transform: scale(1); 
+                box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.4);
+            }
+            50% { 
+                transform: scale(1.02); 
+                box-shadow: 0 0 0 10px rgba(255, 107, 107, 0);
+            }
+        }
+
+        @keyframes slideUp {
+            from { 
+                transform: translateY(40px); 
+                opacity: 0; 
+            }
+            to { 
+                transform: translateY(0); 
+                opacity: 1; 
+            }
+        }
+
+        @keyframes fadeIn {
+            from { 
+                opacity: 0; 
+            }
+            to { 
+                opacity: 1; 
+            }
+        }
+
+        @keyframes shimmer {
+            0% { 
+                background-position: -1000px 0; 
+            }
+            100% { 
+                background-position: 1000px 0; 
+            }
+        }
+
+        @keyframes rotate {
+            from { 
+                transform: rotate(0deg); 
+            }
+            to { 
+                transform: rotate(360deg); 
+            }
+        }
+
+        /* Header */
+        .header {
+            padding: 2.5rem 2rem 0;
+            animation: slideUp 0.8s ease-out;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .logo-icon {
+            font-size: 3rem;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: pulse 3s infinite;
+        }
+
+        .logo-text {
+            font-size: 3.5rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color), var(--accent-color), var(--primary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 300% 300%;
+            animation: gradientShift 4s ease infinite;
+            text-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Main Container */
+        .main-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+            animation: fadeIn 1s ease-out;
+        }
+
+        /* Hero Section */
+        .hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 2rem;
+        }
+
+        /* Title Section */
+        .title-section {
+            max-width: 800px;
+            margin: 0 auto 1rem;
+            animation: slideUp 0.6s ease-out 0.2s backwards;
+        }
+
+        .main-title {
+            font-size: 3.2rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, var(--light-color), var(--accent-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% auto;
+            animation: shimmer 3s infinite linear;
+        }
+
+        .subtitle {
+            font-size: 1.4rem;
+            color: rgba(255, 255, 255, 0.85);
+            line-height: 1.6;
+            font-weight: 300;
+            max-width: 600px;
+            margin: 0 auto;
+            opacity: 0.9;
+        }
+
+        /* Main Card */
+        .main-card {
+            background: var(--gradient-glass);
+            backdrop-filter: blur(20px);
+            border-radius: 2rem;
+            padding: 3rem;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+            max-width: 700px;
+            margin: 1rem auto;
+            animation: slideUp 0.6s ease-out 0.4s backwards;
+            width: 100%;
+        }
+
+        .main-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: var(--gradient-primary);
+            background-size: 200% 200%;
+            animation: gradientShift 3s ease infinite;
+        }
+
+        .main-card::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 300%;
+            height: 300%;
+            background: radial-gradient(circle, rgba(255, 107, 107, 0.1) 0%, transparent 70%);
+            transform: translate(-50%, -50%);
+            z-index: -1;
+            animation: rotate 20s linear infinite;
+        }
+
+        /* Requirements */
+        .requirements {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        @media (max-width: 640px) {
+            .requirements {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+        }
+
+        .requirement {
+            text-align: center;
+            transition: all 0.3s ease;
+            padding: 1.5rem;
+            border-radius: 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .requirement:hover {
+            transform: translateY(-5px) scale(1.05);
+            background: rgba(255, 255, 255, 0.1);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .requirement-icon {
+            width: 80px;
+            height: 80px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 2rem;
+            transition: all 0.3s ease;
+            position: relative;
+            border: 2px solid transparent;
+        }
+
+        .requirement-icon.forbidden {
+            color: #FF6B6B;
+            border-color: rgba(255, 107, 107, 0.3);
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.2);
+        }
+
+        .requirement-icon.forbidden::before {
+            content: '✗';
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--gradient-primary);
+            color: white;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            font-weight: bold;
+            box-shadow: 0 2px 10px rgba(255, 107, 107, 0.4);
+        }
+
+        .requirement-icon.recommended {
+            color: var(--accent-color);
+            border-color: rgba(255, 209, 102, 0.3);
+            box-shadow: 0 0 20px rgba(255, 209, 102, 0.2);
+            animation: pulse 2s infinite;
+        }
+
+        .requirement-label {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 0.5rem;
+        }
+
+        .requirement-desc {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.6);
+            line-height: 1.4;
+        }
+
+        /* Video Container */
+        .video-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin: 0 auto 2.5rem;
+            border-radius: 1.5rem;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            border: 2px solid transparent;
+            background: var(--gradient-primary);
+            padding: 4px;
+        }
+
+        .video-container::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: var(--gradient-primary);
+            border-radius: 1.6rem;
+            z-index: -1;
+            animation: gradientShift 3s ease infinite;
+            filter: blur(10px);
+            opacity: 0.5;
+        }
+
+        video {
+            width: 100%;
+            height: auto;
+            display: block;
+            background: #000;
+            border-radius: 1.2rem;
+        }
+
+        .camera-indicator {
+            position: absolute;
+            bottom: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: var(--secondary-color);
+            padding: 0.8rem 1.5rem;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(78, 205, 196, 0.3);
+        }
+
+        .camera-indicator::before {
+            content: '';
+            width: 10px;
+            height: 10px;
+            background: var(--secondary-color);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+            box-shadow: 0 0 10px var(--secondary-color);
+        }
+
+        /* Status */
+        .status-container {
+            margin: 2.5rem 0;
+            text-align: center;
+        }
+
+        .status {
+            background: var(--gradient-glass);
+            border-radius: 50px;
+            padding: 1.2rem 2.5rem;
+            font-size: 1.1rem;
+            font-weight: 500;
+            display: inline-block;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .status::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.7s;
+        }
+
+        .status.analyzing {
+            background: var(--gradient-primary);
+            animation: pulse 1.5s infinite;
+            color: white;
+            border: none;
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+        }
+
+        .status.analyzing::before {
+            left: 100%;
+        }
+
+        /* Button */
+        .scan-button {
+            background: var(--gradient-primary);
+            color: white;
+            border: none;
+            padding: 1.5rem 3rem;
+            font-size: 1.2rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.2rem;
+            box-shadow: 0 15px 40px rgba(255, 107, 107, 0.4);
+            position: relative;
+            overflow: hidden;
+            margin: 0 auto;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .scan-button:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 25px 60px rgba(255, 107, 107, 0.6);
+        }
+
+        .scan-button:active {
+            transform: translateY(0) scale(1);
+        }
+
+        .scan-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.7s;
+        }
+
+        .scan-button:hover::before {
+            left: 100%;
+        }
+
+        .scan-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 3rem 2rem 2rem;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9rem;
+            animation: fadeIn 1s ease-out 0.8s backwards;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+
+        .footer-link {
+            color: rgba(255, 255, 255, 0.5);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            position: relative;
+            padding-bottom: 2px;
+        }
+
+        .footer-link::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 1px;
+            background: var(--gradient-primary);
+            transition: width 0.3s ease;
+        }
+
+        .footer-link:hover {
+            color: white;
+        }
+
+        .footer-link:hover::after {
+            width: 100%;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(20px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--gradient-dark);
+            border-radius: 2.5rem;
+            padding: 3.5rem;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            box-shadow: var(--shadow-xl);
+            animation: slideUp 0.4s ease-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background: var(--gradient-primary);
+            animation: gradientShift 3s ease infinite;
+        }
+
+        .modal-icon {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 2rem;
+            font-size: 3.5rem;
+            background: var(--gradient-secondary);
+            color: white;
+            box-shadow: 0 20px 50px rgba(78, 205, 196, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .modal-icon.admin {
+            background: var(--gradient-primary);
+            box-shadow: 0 20px 50px rgba(255, 107, 107, 0.4);
+        }
+
+        .modal-title {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: white;
+            background: linear-gradient(to right, var(--light-color), var(--accent-color));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .modal-message {
+            font-size: 1.3rem;
+            color: rgba(255, 255, 255, 0.85);
+            margin-bottom: 2.5rem;
+            line-height: 1.6;
+        }
+
+        .modal-subtext {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1.2rem;
+            border-radius: 1.2rem;
+            font-family: 'Courier New', monospace;
+            color: var(--accent-color);
+            border: 1px solid rgba(255, 209, 102, 0.2);
+            font-size: 1.1rem;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-title {
+                font-size: 2.5rem;
+            }
+
+            .logo-text {
+                font-size: 2.8rem;
+            }
+
+            .main-card {
+                padding: 2rem;
+            }
+
+            .requirements {
+                gap: 1.5rem;
+            }
+
+            .video-container {
+                max-width: 400px;
+            }
+
+            .modal-content {
+                padding: 2.5rem 1.5rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 1.5rem 1rem 0;
+            }
+
+            .main-title {
+                font-size: 2rem;
+            }
+
+            .logo-text {
+                font-size: 2.2rem;
+            }
+
+            .logo-icon {
+                font-size: 2rem;
+            }
+
+            .main-card {
+                padding: 1.5rem;
+                border-radius: 1.5rem;
+            }
+
+            .video-container {
+                max-width: 320px;
+            }
+
+            .scan-button {
+                padding: 1.2rem 2rem;
+                font-size: 1rem;
+            }
+
+            .modal-content {
+                padding: 2rem 1rem;
+            }
+
+            .modal-icon {
+                width: 90px;
+                height: 90px;
+                font-size: 2.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Partículas de fondo -->
+    <div class="particles-container" id="particles"></div>
+
+    <!-- Modal -->
+    <div id="feedbackModal" class="modal-overlay">
+        <div class="modal-content">
+            <div id="modalIcon" class="modal-icon">
+                <i class="fas fa-check"></i>
+            </div>
+            <h2 class="modal-title" id="modalTitle">¡Hola!</h2>
+            <p class="modal-message" id="modalMessage">Registro exitoso</p>
+            <div class="modal-subtext" id="modalSubtext">...</div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="logo-container">
+            <div class="logo-icon">
+                <i class="fas fa-fingerprint"></i>
+            </div>
+            <div class="logo-text">Amaru</div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-container">
+        <div class="hero">
+            <!-- Title Section -->
+            <div class="title-section">
+                <h1 class="main-title">
+                    Sistema de Asistencia
+                </h1>
+                <p class="subtitle">
+                    Sistema biométrico para registro de asistencia mediante reconocimiento facial
+                </p>
+            </div>
+
+            <!-- Main Card -->
+            <div class="main-card">
+                <div class="requirements">
+                    <div class="requirement">
+                        <div class="requirement-icon forbidden">
+                            <i class="fas fa-glasses"></i>
+                        </div>
+                        <div class="requirement-label">SIN LENTES</div>
+                        <div class="requirement-desc">Para mejor precisión</div>
+                    </div>
+                    <div class="requirement">
+                        <div class="requirement-icon forbidden">
+                            <i class="fas fa-hat-cowboy"></i>
+                        </div>
+                        <div class="requirement-label">SIN GORRA</div>
+                        <div class="requirement-desc">Rostro completamente visible</div>
+                    </div>
+                    <div class="requirement">
+                        <div class="requirement-icon recommended">
+                            <i class="fas fa-lightbulb"></i>
+                        </div>
+                        <div class="requirement-label">BUENA LUZ</div>
+                        <div class="requirement-desc">Iluminación frontal óptima</div>
+                    </div>
+                </div>
+
+                <div class="video-container">
+                    <video id="video" autoplay></video>
+                    <canvas id="canvas" class="hidden"></canvas>
+                    <div class="camera-indicator">
+                        <span>CÁMARA ACTIVA</span>
+                    </div>
+                </div>
+
+                <div class="status-container">
+                    <div id="status" class="status">Coloca tu rostro en el centro del marco</div>
+                </div>
+
+                <button id="scan-btn" class="scan-button">
+                    <i class="fas fa-camera"></i>
+                    ESCANEAR ROSTRO
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <div>Sistema de Asistencia Amaru</div>
+        <div class="footer-links">
+            <a href="#" class="footer-link">Privacidad</a>
+            <a href="#" class="footer-link">Términos</a>
+            <a href="#" class="footer-link">Soporte</a>
+        </div>
+    </div>
+
+    <script>
+        // Generar partículas dinámicas
+        function createParticles() {
+            const container = document.getElementById('particles');
+            const particleCount = 25;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('particle');
+                
+                // Tamaño aleatorio
+                const size = Math.random() * 40 + 10;
+                particle.style.width = `${size}px`;
+                particle.style.height = `${size}px`;
+                
+                // Posición inicial aleatoria
+                particle.style.left = `${Math.random() * 100}%`;
+                
+                // Retraso de animación aleatorio
+                particle.style.animationDelay = `${Math.random() * 5}s`;
+                
+                // Duración de animación aleatoria
+                particle.style.animationDuration = `${Math.random() * 10 + 10}s`;
+                
+                container.appendChild(particle);
+            }
+        }
+
+        // Inicializar partículas
+        document.addEventListener('DOMContentLoaded', createParticles);
+
+        // Código original (mantenido intacto)
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const status = document.getElementById('status');
+        const scanBtn = document.getElementById('scan-btn');
+        
+        // Modal Elements
+        const modal = document.getElementById('feedbackModal');
+        const modalIcon = document.getElementById('modalIcon');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+        const modalSubtext = document.getElementById('modalSubtext');
+
+        // 1. Iniciar Cámara
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => { video.srcObject = stream; })
+            .catch(err => { status.innerText = "Error de cámara: " + err; });
+
+        // 2. Evento Click Escanear
+        scanBtn.addEventListener('click', () => {
+            // Capturar frame
+            ctx.drawImage(video, 0, 0, 320, 240);
+            const image_base64 = canvas.toDataURL('image/jpeg', 0.85);
+            
+            // UI Feedback
+            status.innerText = "Analizando rostro...";
+            status.classList.add('analyzing');
+            scanBtn.disabled = true;
+            scanBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+            // Petición al Backend
+            fetch('/api/scan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ image_base64: image_base64 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.success) {
+                    // --- ÉXITO ---
+                    modalTitle.innerText = data.message; // "Bienvenido Admin" o "Hola Juan"
+                    
+                    if(data.role === 'admin') {
+                        // CASO ADMIN
+                        modalIcon.className = "modal-icon admin";
+                        modalIcon.innerHTML = '<i class="fas fa-user-shield"></i>';
+                        modalMessage.innerText = "Acceso concedido al Dashboard";
+                        modalSubtext.innerText = "Redirigiendo...";
+                        modal.classList.add('show');
+                        
+                        setTimeout(() => { window.location.href = data.redirect; }, 2000);
+                    } else {
+                        // CASO TRABAJADOR
+                        modalIcon.className = "modal-icon";
+                        modalIcon.innerHTML = '<i class="fas fa-check"></i>';
+                        modalMessage.innerText = data.sub_message; // "Asistencia de ENTRADA..."
+                        modalSubtext.innerText = data.timestamp; // Hora
+                        modal.classList.add('show');
+
+                        // Reset automático en 3s
+                        setTimeout(() => {
+                            modal.classList.remove('show');
+                            resetUI();
+                        }, 3000);
+                    }
+                } else {
+                    // --- ERROR / NO RECONOCIDO ---
+                    status.innerText = data.message;
+                    status.classList.remove('analyzing');
+                    setTimeout(resetUI, 2000);
+                }
+            })
+            .catch(err => {
+                status.innerText = "Error de conexión.";
+                status.classList.remove('analyzing');
+                setTimeout(resetUI, 2000);
+            });
+        });
+
+        function resetUI() {
+            status.innerText = "Coloca tu rostro en el centro del marco";
+            status.classList.remove('analyzing');
+            scanBtn.disabled = false;
+            scanBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+    </script>
+</body>
+</html>

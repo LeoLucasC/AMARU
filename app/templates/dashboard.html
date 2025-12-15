@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Amaru</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/gh/alpinejs/alpine@v2.x.x/dist/alpine.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.3/Chart.min.js"></script>
+
+    <style>
+        :root {
+            --brown-primary: #8B4513;
+            --brown-secondary: #A0522D;
+            --brown-light: #D2B48C;
+            --brown-dark: #654321;
+            --brown-cream: #F5EBDC;
+            --brown-gold: #DAA520;
+            --brown-copper: #B87333;
+            --white: #FFFFFF;
+        }
+
+        .bg-sidebar { 
+            background: linear-gradient(180deg, #4A2C1D 0%, #3D2418 50%, #2C1A10 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .bg-sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(218, 165, 32, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(184, 115, 51, 0.1) 0%, transparent 50%);
+            z-index: 0;
+        }
+
+        .active-nav-link { 
+            background: linear-gradient(90deg, rgba(218, 165, 32, 0.2) 0%, rgba(139, 69, 19, 0.15) 100%);
+            border-left: 4px solid var(--brown-gold);
+            color: var(--white) !important;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 15px rgba(218, 165, 32, 0.1);
+        }
+
+        .active-nav-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.7s;
+        }
+
+        .active-nav-link:hover::before {
+            left: 100%;
+        }
+
+        .nav-item { 
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            color: rgba(255, 255, 255, 0.9);
+            margin: 4px 12px;
+            border-radius: 10px;
+        }
+
+        .nav-item:hover { 
+            background: linear-gradient(90deg, rgba(218, 165, 32, 0.15) 0%, rgba(139, 69, 19, 0.1) 100%);
+            color: var(--white) !important;
+            transform: translateX(5px);
+        }
+
+        .nav-item:hover .nav-icon {
+            transform: scale(1.1);
+            color: var(--brown-gold);
+        }
+
+        .nav-icon {
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+            width: 24px;
+            text-align: center;
+            color: var(--brown-light);
+        }
+
+        [x-cloak] { 
+            display: none !important; 
+        }
+
+        .amaru-bg {
+            background: linear-gradient(rgba(139, 69, 19, 0.7), rgba(101, 67, 33, 0.7)), url('https://images.unsplash.com/photo-1559305616-3f99cd43e353?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80');
+            background-size: cover; 
+            background-position: center;
+        }
+
+        .btn-brown {
+            background: linear-gradient(135deg, var(--brown-primary) 0%, var(--brown-copper) 100%);
+            color: var(--white);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-brown::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.7s;
+        }
+
+        .btn-brown:hover::after {
+            left: 100%;
+        }
+
+        .btn-brown:hover {
+            background: linear-gradient(135deg, var(--brown-copper) 0%, var(--brown-gold) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(139, 69, 19, 0.3);
+        }
+
+        .btn-brown-light {
+            background: var(--brown-light);
+            color: var(--brown-dark);
+            border: 1px solid var(--brown-copper);
+            transition: all 0.3s ease;
+        }
+
+        .btn-brown-light:hover {
+            background: var(--brown-cream);
+            border-color: var(--brown-gold);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(210, 180, 140, 0.2);
+        }
+
+        .text-brown-primary {
+            color: var(--brown-primary);
+        }
+
+        .bg-brown-light {
+            background-color: var(--brown-cream);
+        }
+
+        .border-brown {
+            border-color: var(--brown-light);
+        }
+
+        .chart-brown {
+            background: linear-gradient(45deg, var(--brown-light), var(--brown-cream));
+        }
+
+        .modal-brown {
+            background: var(--brown-cream);
+            border: 2px solid var(--brown-copper);
+        }
+
+        .logo-gradient {
+            background: linear-gradient(45deg, #FFD700, var(--brown-light), #FFA500);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            background-size: 300% 300%;
+            animation: gradientShift 3s ease infinite;
+            text-shadow: 0 0 20px rgba(218, 165, 32, 0.3);
+            letter-spacing: 1px;
+        }
+
+        .logo-subtitle {
+            color: var(--white);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            font-weight: 300;
+            letter-spacing: 3px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .logo-subtitle::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--brown-gold), transparent);
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { 
+                background-position: 0% 50%; 
+            }
+            50% { 
+                background-position: 100% 50%; 
+            }
+        }
+
+        @keyframes fadeIn {
+            from { 
+                opacity: 0; 
+                transform: translateY(10px); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0); 
+            }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { 
+                text-shadow: 0 0 5px rgba(218, 165, 32, 0.5); 
+            }
+            50% { 
+                text-shadow: 0 0 15px rgba(218, 165, 32, 0.8), 0 0 25px rgba(218, 165, 32, 0.3); 
+            }
+        }
+
+        .animate-fade-in-down {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .card-hover {
+            transition: all 0.3s ease;
+            border: 1px solid var(--brown-light);
+        }
+
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(139, 69, 19, 0.15);
+            border-color: var(--brown-gold);
+        }
+
+        .stats-badge {
+            background: linear-gradient(45deg, var(--brown-gold), var(--brown-copper));
+            color: var(--white);
+            border-radius: 20px;
+            padding: 2px 12px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            box-shadow: 0 2px 8px rgba(139, 69, 19, 0.3);
+        }
+
+        .table-header {
+            background: linear-gradient(135deg, var(--brown-primary) 0%, var(--brown-dark) 100%);
+            color: var(--white);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .table-row-hover:hover {
+            background-color: rgba(210, 180, 140, 0.1);
+        }
+
+        .input-brown {
+            border: 1px solid var(--brown-light);
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .input-brown:focus {
+            border-color: var(--brown-gold);
+            box-shadow: 0 0 0 3px rgba(218, 165, 32, 0.2);
+            outline: none;
+            background: var(--white);
+        }
+
+        .btn-success-brown {
+            background: linear-gradient(135deg, #10B981, var(--brown-gold));
+            color: var(--white);
+            transition: all 0.3s ease;
+        }
+
+        .btn-success-brown:hover {
+            background: linear-gradient(135deg, var(--brown-gold), #10B981);
+            transform: translateY(-2px);
+        }
+
+        .btn-danger-brown {
+            background: linear-gradient(135deg, #EF4444, var(--brown-copper));
+            color: var(--white);
+            transition: all 0.3s ease;
+        }
+
+        .btn-danger-brown:hover {
+            background: linear-gradient(135deg, var(--brown-copper), #EF4444);
+            transform: translateY(-2px);
+        }
+
+        .sidebar-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .nav-label {
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .nav-notification {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 8px;
+            height: 8px;
+            background: var(--brown-gold);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--brown-gold);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .nav-item:hover .nav-notification {
+            opacity: 1;
+        }
+
+        .active-nav-link .nav-notification {
+            opacity: 1;
+            animation: pulseGlow 2s infinite;
+        }
+
+        .logout-btn {
+            background: linear-gradient(135deg, rgba(220, 38, 38, 0.9), rgba(185, 28, 28, 0.8));
+            color: var(--white);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            margin: 12px;
+            border-radius: 10px;
+        }
+
+        .logout-btn:hover {
+            background: linear-gradient(135deg, rgba(185, 28, 28, 0.9), rgba(220, 38, 38, 0.8));
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+        }
+
+        .logout-btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: left 0.7s;
+        }
+
+        .logout-btn:hover::after {
+            left: 100%;
+        }
+
+        .sidebar-divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(218, 165, 32, 0.3), transparent);
+            margin: 16px 24px;
+        }
+
+        /* Loading overlay mejorado */
+        .loading-overlay {
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(10px);
+        }
+
+        .loading-spinner {
+            border: 3px solid rgba(218, 165, 32, 0.3);
+            border-top: 3px solid var(--brown-gold);
+            border-right: 3px solid var(--brown-copper);
+            border-bottom: 3px solid var(--brown-light);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-pulse {
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Mejoras para gráficos */
+        .chart-container {
+            position: relative;
+            background: linear-gradient(135deg, var(--brown-cream), var(--white));
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(139, 69, 19, 0.1);
+            border: 1px solid var(--brown-light);
+        }
+
+        .chart-title {
+            color: var(--brown-primary);
+            font-weight: 600;
+            margin-bottom: 15px;
+            position: relative;
+            padding-bottom: 10px;
+        }
+
+        .chart-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 50px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--brown-gold), var(--brown-copper));
+            border-radius: 3px;
+        }
+
+        .chart-legend {
+            display: flex;
+            justify-content: center;
+            margin-top: 15px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: var(--brown-dark);
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        /* Estilos para estadísticas mejoradas */
+        .stats-card {
+            background: linear-gradient(135deg, var(--white), var(--brown-cream));
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(139, 69, 19, 0.1);
+            border: 1px solid var(--brown-light);
+            transition: all 0.3s ease;
+        }
+
+        .stats-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(139, 69, 19, 0.15);
+        }
+
+        .stats-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, var(--brown-primary), var(--brown-copper));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            line-height: 1;
+        }
+
+        .stats-label {
+            color: var(--brown-dark);
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .stats-icon {
+            font-size: 2rem;
+            color: var(--brown-gold);
+            margin-bottom: 10px;
+        }
+
+        /* Animación para elementos de carga */
+        .loading-dots {
+            display: flex;
+            gap: 4px;
+            margin-top: 10px;
+        }
+
+        .loading-dots span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--brown-gold);
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .loading-dots span:nth-child(1) {
+            animation-delay: -0.32s;
+        }
+
+        .loading-dots span:nth-child(2) {
+            animation-delay: -0.16s;
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { 
+                transform: scale(0);
+                opacity: 0.5;
+            }
+            40% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* Estilo específico para "Nuevo Empleado" en modal */
+        .modal-header-title {
+            color: var(--brown-primary) !important;
+        }
+    </style>
+</head>
+
+<body class="bg-brown-cream font-sans flex" x-data="{ currentTab: '{{ active_tab }}', editModalOpen: false, registerModalOpen: false, selectedUser: {} }">
+
+    <aside class="relative bg-sidebar h-screen w-64 hidden sm:flex flex-col shadow-2xl z-20">
+        <div class="sidebar-content flex flex-col h-full">
+            <div class="p-8 text-center border-b border-brown-copper border-opacity-30">
+                <h1 class="logo-gradient text-4xl font-bold tracking-wider mb-3">AMARU</h1>
+                <p class="logo-subtitle text-sm font-light uppercase">Gestión Inteligente</p>
+            </div>
+            
+            <nav class="text-white text-base font-semibold pt-8 pb-4 flex-grow px-4">
+                <a href="#" @click.prevent="currentTab = 'asistencia'" 
+                   :class="currentTab === 'asistencia' ? 'active-nav-link' : 'nav-item'" 
+                   class="flex items-center py-4 pl-6 transition-all duration-300 relative">
+                    <i class="nav-icon fas fa-clock mr-4"></i>
+                    <span class="nav-label">Asistencia</span>
+                    <span class="nav-notification"></span>
+                </a>
+                
+                <a href="#" @click.prevent="currentTab = 'empleados'" 
+                   :class="currentTab === 'empleados' ? 'active-nav-link' : 'nav-item'" 
+                   class="flex items-center py-4 pl-6 transition-all duration-300 relative">
+                    <i class="nav-icon fas fa-users-cog mr-4"></i>
+                    <span class="nav-label">Empleados</span>
+                    <span class="nav-notification"></span>
+                </a>
+                
+                <a href="#" @click.prevent="currentTab = 'estadisticas'" 
+                   :class="currentTab === 'estadisticas' ? 'active-nav-link' : 'nav-item'" 
+                   class="flex items-center py-4 pl-6 transition-all duration-300 relative">
+                    <i class="nav-icon fas fa-chart-pie mr-4"></i>
+                    <span class="nav-label">Estadísticas</span>
+                    <span class="nav-notification"></span>
+                </a>
+            </nav>
+
+            <div class="sidebar-divider"></div>
+            
+            <a href="{{ url_for('logout') }}" 
+               class="logout-btn flex items-center justify-center py-4 transition-all duration-300 mx-4 mb-6">
+                <i class="fas fa-sign-out-alt mr-3"></i> 
+                <span class="font-semibold">Cerrar Sesión</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="w-full flex flex-col h-screen overflow-hidden">
+        <header class="w-full bg-white py-4 px-8 shadow-md flex justify-between items-center z-10 border-b border-brown-light">
+            <div>
+                <h2 class="text-2xl font-bold text-brown-primary capitalize" x-text="currentTab"></h2>
+                <span class="text-xs text-brown-copper">Bienvenido, {{ user.username }}</span>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button onclick="retrainModel()" 
+                        class="btn-brown-light font-semibold py-2 px-4 rounded-lg shadow-sm text-sm transition flex items-center">
+                    <i class="fas fa-sync-alt mr-2"></i> Reentrenar IA
+                </button>
+                <button @click="registerModalOpen = true; startCamera()" 
+                        class="btn-brown font-bold py-2 px-4 rounded-lg shadow-md transition flex items-center">
+                    <i class="fas fa-plus mr-2"></i> Nuevo Empleado
+                </button>
+            </div>
+        </header>
+
+        <div class="w-full flex-1 overflow-x-hidden overflow-y-auto bg-brown-cream p-6">
+            
+            <div x-show="currentTab === 'asistencia'" x-cloak class="animate-fade-in-down">
+                <div class="bg-white shadow-xl rounded-2xl overflow-hidden border border-brown-light">
+                    <div class="px-6 py-4 border-b border-brown-light bg-brown-light flex flex-wrap justify-between items-center gap-4">
+                        <div>
+                            <h3 class="font-bold text-brown-primary inline-block">Registro Diario</h3>
+                            <span class="text-xs text-brown-copper font-normal ml-2">(Tolerancia Ingreso: 10 min)</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <form action="/dashboard" method="GET" 
+                                  class="flex items-center bg-white rounded-lg border border-brown-light px-2 py-1 shadow-sm">
+                                <input type="hidden" name="tab" value="asistencia">
+                                <span class="text-brown-copper text-xs mr-1">Desde:</span>
+                                <input type="date" name="start_date" 
+                                       value="{{ start_date if start_date and active_tab == 'asistencia' else '' }}" 
+                                       class="text-xs focus:outline-none text-brown-primary input-brown rounded px-2">
+                                <span class="text-brown-copper text-xs mx-1">Hasta:</span>
+                                <input type="date" name="end_date" 
+                                       value="{{ end_date if end_date and active_tab == 'asistencia' else '' }}" 
+                                       class="text-xs focus:outline-none text-brown-primary input-brown rounded px-2">
+                                <button type="submit" class="ml-2 text-brown-primary hover:text-brown-copper">
+                                    <i class="fas fa-filter"></i>
+                                </button>
+                            </form>
+                            {% if start_date and active_tab == 'asistencia' %}
+                            <a href="/dashboard?tab=asistencia" 
+                               class="text-xs text-brown-copper hover:text-brown-primary hover:underline ml-2">
+                                Borrar
+                            </a>
+                            {% endif %}
+                            <input type="search" id="searchInput" onkeyup="filterTable()" 
+                                   placeholder="Buscar empleado..." 
+                                   class="py-1 px-3 text-sm bg-white rounded-full border border-brown-light focus:outline-none focus:ring-1 focus:ring-brown-gold text-brown-primary w-40">
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full leading-normal" id="attendanceTable">
+                            <thead>
+                                <tr class="table-header text-xs leading-normal font-bold">
+                                    <th class="py-3 px-6 text-left">Empleado</th>
+                                    <th class="py-3 px-6 text-center">Fecha</th>
+                                    <th class="py-3 px-6 text-center bg-green-50 text-green-700">Entrada</th>
+                                    <th class="py-3 px-6 text-center bg-red-50 text-red-700">Salida</th>
+                                    <th class="py-3 px-6 text-center">Obs. Entrada</th>
+                                    <th class="py-3 px-6 text-center">Obs. Salida</th>
+                                    <th class="py-3 px-6 text-center">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-brown-primary text-sm font-light">
+                                {% for row in report %}
+                                <tr class="border-b border-brown-light table-row-hover transition duration-150">
+                                    <td class="py-3 px-6 text-left whitespace-nowrap name-cell">
+                                        <div class="flex items-center">
+                                            <div class="rounded-full h-8 w-8 bg-brown-primary flex items-center justify-center text-white font-bold text-xs shadow-md">
+                                                {{ row.user.username[0].upper() }}
+                                            </div>
+                                            <span class="ml-3 font-semibold text-brown-dark">{{ row.user.username }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-6 text-center font-medium">{{ row.date }}</td>
+                                    <td class="py-3 px-6 text-center bg-green-50">
+                                        {% if row.entry %} 
+                                        <span class="font-bold">{{ row.entry }}</span> 
+                                        {% else %}-{% endif %}
+                                    </td>
+                                    <td class="py-3 px-6 text-center bg-red-50">
+                                        {% if row.exit %} 
+                                        <span class="font-bold">{{ row.exit }}</span> 
+                                        {% else %}
+                                        <span class="text-brown-light italic">En turno</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 px-6 text-center">
+                                        {% if row.status_entry == 'PUNTUAL' %} 
+                                        <span class="bg-green-100 text-green-700 py-1 px-2 rounded text-xs font-bold">PUNTUAL</span>
+                                        {% elif row.status_entry == 'TARDANZA' %} 
+                                        <span class="bg-yellow-100 text-yellow-700 py-1 px-2 rounded text-xs font-bold">TARDANZA</span>
+                                        {% else %} 
+                                        <span class="text-brown-light">-</span> 
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 px-6 text-center">
+                                        {% if 'EXTRA' in row.status_exit %} 
+                                        <span class="bg-purple-100 text-purple-700 py-1 px-2 rounded text-xs font-bold">{{ row.status_exit }}</span>
+                                        {% elif 'ANTES' in row.status_exit %} 
+                                        <span class="bg-red-100 text-red-700 py-1 px-2 rounded text-xs font-bold">{{ row.status_exit }}</span>
+                                        {% elif row.status_exit == 'CUMPLIÓ' %} 
+                                        <span class="bg-blue-100 text-blue-700 py-1 px-2 rounded text-xs font-bold">CUMPLIÓ</span>
+                                        {% else %} 
+                                        <span class="text-brown-light">-</span> 
+                                        {% endif %}
+                                    </td>
+                                    <td class="py-3 px-6 text-center">
+                                        <button onclick="deleteFullRow({{row.entry_id or 'null'}}, {{row.exit_id or 'null'}})" 
+                                                class="btn-danger-brown hover:opacity-80 transition p-2 rounded-full shadow-sm">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="currentTab === 'empleados'" x-cloak>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {% for u in users %}
+                    <div class="bg-white rounded-2xl shadow-lg card-hover overflow-hidden relative">
+                        <div class="h-24 amaru-bg"></div>
+                        <div class="px-6 relative">
+                            <div class="h-24 w-24 rounded-full border-4 border-white bg-white shadow-md -mt-12 overflow-hidden flex items-center justify-center">
+                                <img src="{{ url_for('static', filename='uploads/' + u.username + '/0.jpg') }}" 
+                                     alt="{{ u.username }}" 
+                                     class="w-full h-full object-cover" 
+                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+                                <div class="hidden w-full h-full items-center justify-center bg-brown-light text-2xl font-bold text-brown-dark">
+                                    {{ u.username[0].upper() }}
+                                </div>
+                            </div>
+                            <div class="mt-4 mb-6">
+                                <h3 class="text-xl font-bold text-brown-dark">{{ u.username }}</h3>
+                                <p class="text-sm text-brown-copper mb-2">{{ u.country }}</p>
+                                <div class="flex items-center text-sm text-brown-primary mb-1">
+                                    <i class="fas fa-phone-alt w-5 text-brown-copper"></i> {{ u.phone }}
+                                </div>
+                                <div class="flex items-center text-sm text-brown-primary font-medium">
+                                    <i class="fas fa-clock w-5 text-brown-gold"></i> 
+                                    {{ u.start_time.strftime('%H:%M') }} - {{ u.end_time.strftime('%H:%M') }}
+                                </div>
+                            </div>
+                            <div class="absolute top-4 right-4">
+                                <span class="stats-badge">
+                                    {{ 'ADMIN' if u.is_admin else 'EMPLEADO' }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="bg-brown-light px-6 py-4 border-t border-brown-light flex justify-between">
+                            <button @click="selectedUser = {id: {{u.id}}, username: '{{u.username}}', phone: '{{u.phone}}', country: '{{u.country}}', start: '{{u.start_time.strftime('%H:%M')}}', end: '{{u.end_time.strftime('%H:%M')}}'}; editModalOpen = true" 
+                                    class="text-brown-primary font-semibold text-sm hover:text-brown-copper hover:underline">
+                                <i class="fas fa-edit mr-1"></i> Editar
+                            </button>
+                            {% if not u.is_admin %}
+                            <button onclick="deleteUser({{u.id}})" 
+                                    class="text-red-500 font-semibold text-sm hover:text-red-700 hover:underline">
+                                <i class="fas fa-trash mr-1"></i> Eliminar
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div x-show="currentTab === 'estadisticas'" x-cloak>
+                <!-- Tarjetas de estadísticas principales -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="stats-card">
+                        <div class="stats-icon">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <div class="stats-value">{{ stats_ontime }}</div>
+                        <div class="stats-label">Empleados Puntuales</div>
+                    </div>
+                    
+                    <div class="stats-card">
+                        <div class="stats-icon">
+                            <i class="fas fa-user-clock"></i>
+                        </div>
+                        <div class="stats-value">{{ stats_late }}</div>
+                        <div class="stats-label">Tardanzas Registradas</div>
+                    </div>
+                    
+                    <div class="stats-card">
+                        <div class="stats-icon">
+                            <i class="fas fa-percentage"></i>
+                        </div>
+                        <div class="stats-value">
+                            {% if (stats_ontime + stats_late) > 0 %}
+                            {{ (stats_ontime * 100 / (stats_ontime + stats_late))|round|int }}%
+                            {% else %}0%{% endif %}
+                        </div>
+                        <div class="stats-label">Eficiencia General</div>
+                    </div>
+                </div>
+
+                <div class="mb-6 bg-white p-4 rounded-lg shadow-sm border border-brown-light flex flex-wrap items-center justify-between gap-4">
+                     <div>
+                         <h3 class="font-bold text-brown-primary">Panel de Estadísticas Avanzadas</h3>
+                         <p class="text-brown-copper text-xs">
+                             Datos del rango: 
+                             <span class="font-bold text-brown-primary">{{ start_date if start_date and active_tab == 'estadisticas' else 'Todo' }}</span> 
+                             al 
+                             <span class="font-bold text-brown-primary">{{ end_date if end_date and active_tab == 'estadisticas' else 'Hoy' }}</span>
+                         </p>
+                     </div>
+                    <form action="/dashboard" method="GET" 
+                          class="flex items-center text-sm bg-brown-light p-2 rounded-lg border border-brown-light">
+                        <input type="hidden" name="tab" value="estadisticas">
+                        <span class="mr-2 font-bold text-brown-primary">Filtrar Gráficos:</span>
+                        <input type="date" name="start_date" 
+                               value="{{ start_date if start_date and active_tab == 'estadisticas' else '' }}" 
+                               class="border-brown rounded px-2 py-1 mr-2 bg-white input-brown">
+                        <input type="date" name="end_date" 
+                               value="{{ end_date if end_date and active_tab == 'estadisticas' else '' }}" 
+                               class="border-brown rounded px-2 py-1 mr-2 bg-white input-brown">
+                        <button type="submit" class="btn-brown px-3 py-1 rounded shadow-sm">
+                            <i class="fas fa-filter mr-1"></i> Aplicar
+                        </button>
+                        {% if start_date and active_tab == 'estadisticas' %}
+                        <a href="/dashboard?tab=estadisticas" 
+                           class="ml-2 text-xs text-brown-copper hover:text-brown-primary hover:underline">
+                            <i class="fas fa-times mr-1"></i> Borrar
+                        </a>
+                        {% endif %}
+                    </form>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="chart-container">
+                        <h3 class="chart-title">Asistencias por Empleado</h3>
+                        <div class="relative h-64">
+                            <canvas id="chartWeekly"></canvas>
+                        </div>
+                        <div class="chart-legend">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #8B4513;"></div>
+                                <span>Asistencias</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <h3 class="chart-title">Distribución de Puntualidad</h3>
+                        <div class="relative h-64 flex justify-center">
+                            <canvas id="chartPunctuality"></canvas>
+                        </div>
+                        <div class="chart-legend">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #D2B48C;"></div>
+                                <span>Puntual ({{ stats_ontime }})</span>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background-color: #8B4513;"></div>
+                                <span>Tardanza ({{ stats_late }})</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay Mejorado -->
+    <div id="loadingOverlay" class="fixed inset-0 loading-overlay z-50 hidden flex-col items-center justify-center transition-all duration-500">
+        <div class="loading-spinner rounded-full h-24 w-24 mb-6"></div>
+        <h2 class="text-white text-3xl font-bold tracking-wider mb-3 loading-pulse">Reentrenando IA</h2>
+        <p class="text-gray-300 text-sm mb-4">Procesando nuevos rostros y optimizando el modelo</p>
+        <div class="loading-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <p class="text-gray-400 text-xs mt-6">Por favor espere, este proceso puede tomar unos momentos...</p>
+    </div>
+
+    <div x-show="editModalOpen" x-cloak class="fixed z-50 inset-0 overflow-y-auto flex items-center justify-center">
+        <div class="fixed inset-0 bg-brown-dark opacity-75"></div>
+        <div class="modal-brown rounded-lg shadow-xl z-50 w-full max-w-lg p-6">
+            <h3 class="text-lg font-bold text-brown-primary mb-4">
+                <i class="fas fa-user-edit mr-2"></i> Editar Empleado
+            </h3>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="col-span-2">
+                    <label class="text-sm text-brown-primary">Nombre</label>
+                    <input type="text" x-model="selectedUser.username" class="w-full input-brown p-2 rounded">
+                </div>
+                <div>
+                    <label class="text-sm text-brown-primary">Teléfono</label>
+                    <input type="text" x-model="selectedUser.phone" class="w-full input-brown p-2 rounded">
+                </div>
+                <div>
+                    <label class="text-sm text-brown-primary">País</label>
+                    <input type="text" x-model="selectedUser.country" class="w-full input-brown p-2 rounded">
+                </div>
+                <div class="col-span-2 flex space-x-2">
+                    <div class="w-1/2">
+                        <label class="text-xs text-brown-primary">Entrada</label>
+                        <input type="time" x-model="selectedUser.start" class="w-full input-brown p-2 rounded">
+                    </div>
+                    <div class="w-1/2">
+                        <label class="text-xs text-brown-primary">Salida</label>
+                        <input type="time" x-model="selectedUser.end" class="w-full input-brown p-2 rounded">
+                    </div>
+                </div>
+            </div>
+            <div class="mt-4 flex justify-end space-x-2">
+                <button @click="editModalOpen = false" class="btn-brown-light px-4 py-2 rounded">
+                    Cancelar
+                </button>
+                <button onclick="saveUser()" class="btn-success-brown px-4 py-2 rounded">
+                    Guardar Cambios
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="registerModalOpen" x-cloak class="fixed z-50 inset-0 overflow-y-auto flex items-center justify-center">
+        <div class="fixed inset-0 bg-brown-dark opacity-75"></div>
+        <div class="modal-brown rounded-lg shadow-xl z-50 w-full max-w-2xl overflow-hidden">
+            <div class="bg-brown-cream px-6 py-4 border-b border-brown-copper flex justify-between items-center">
+                <h3 class="text-xl font-bold text-brown-primary">
+                    <i class="fas fa-user-plus mr-2 text-brown-primary"></i> Nuevo Empleado
+                </h3>
+                <button @click="registerModalOpen = false; stopCamera()" 
+                        class="text-brown-primary hover:text-brown-copper">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-bold text-brown-primary">Usuario</label>
+                        <input type="text" id="reg-username" class="w-full input-brown p-2 rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-brown-primary">Teléfono</label>
+                        <input type="text" id="reg-phone" class="w-full input-brown p-2 rounded">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-brown-primary">País</label>
+                        <input type="text" id="reg-country" class="w-full input-brown p-2 rounded">
+                    </div>
+                    <div class="flex items-center mt-2">
+                        <input type="checkbox" id="reg-is-admin" class="h-4 w-4 text-brown-primary">
+                        <label for="reg-is-admin" class="ml-2 text-sm font-bold text-brown-primary">
+                            ¿Es Administrador?
+                        </label>
+                    </div>
+                </div>
+                <div class="flex flex-col items-center">
+                    <div class="relative rounded-lg overflow-hidden shadow-lg mb-2 bg-brown-dark" 
+                         style="width: 280px; height: 210px;">
+                        <video id="video-reg" width="280" height="210" autoplay class="object-cover w-full h-full"></video>
+                        <canvas id="canvas-reg" width="280" height="210" class="hidden"></canvas>
+                    </div>
+                    <p id="status-reg" class="text-xs font-bold text-brown-primary h-4 mb-2">
+                        Cámara lista. Haga clic en Capturar Rostro
+                    </p>
+                    <button id="btn-capture" 
+                            class="w-full btn-brown font-bold py-2 rounded shadow transition">
+                        <i class="fas fa-camera mr-2"></i> Capturar Rostro
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuración de gráficos mejorados con colores marrones
+        var ctx1 = document.getElementById('chartWeekly'); 
+        if (ctx1) { 
+            new Chart(ctx1, { 
+                type: 'bar', 
+                data: { 
+                    labels: {{ chart_names|tojson|safe }}, 
+                    datasets: [{ 
+                        label: 'Asistencias', 
+                        data: {{ chart_values|tojson|safe }}, 
+                        backgroundColor: 'rgba(139, 69, 19, 0.7)',
+                        borderColor: 'rgba(101, 67, 33, 1)',
+                        borderWidth: 2,
+                        borderRadius: 5,
+                        hoverBackgroundColor: 'rgba(218, 165, 32, 0.8)',
+                        hoverBorderColor: 'rgba(184, 115, 51, 1)',
+                        hoverBorderWidth: 3
+                    }] 
+                }, 
+                options: { 
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    legend: {
+                        display: false
+                    },
+                    scales: { 
+                        yAxes: [{ 
+                            ticks: { 
+                                beginAtZero: true, 
+                                stepSize: 1,
+                                fontColor: '#654321',
+                                fontFamily: "'Poppins', sans-serif"
+                            },
+                            gridLines: {
+                                color: 'rgba(210, 180, 140, 0.2)',
+                                drawBorder: false
+                            }
+                        }],
+                        xAxes: [{
+                            ticks: {
+                                fontColor: '#654321',
+                                fontFamily: "'Poppins', sans-serif",
+                                maxRotation: 45,
+                                minRotation: 45
+                            },
+                            gridLines: {
+                                display: false
+                            }
+                        }]
+                    },
+                    tooltips: {
+                        backgroundColor: 'rgba(101, 67, 33, 0.9)',
+                        titleFontFamily: "'Poppins', sans-serif",
+                        bodyFontFamily: "'Poppins', sans-serif",
+                        cornerRadius: 6,
+                        borderColor: '#DAA520',
+                        borderWidth: 1
+                    }
+                } 
+            }); 
+        }
+        
+        var ctx2 = document.getElementById('chartPunctuality'); 
+        if (ctx2) { 
+            new Chart(ctx2, { 
+                type: 'doughnut', 
+                data: { 
+                    labels: ['Puntual', 'Tardanza'], 
+                    datasets: [{ 
+                        data: [{{ stats_ontime }}, {{ stats_late }}], 
+                        backgroundColor: [
+                            'rgba(210, 180, 140, 0.8)',
+                            'rgba(139, 69, 19, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(184, 115, 51, 1)',
+                            'rgba(101, 67, 33, 1)'
+                        ],
+                        borderWidth: 2,
+                        hoverBackgroundColor: [
+                            'rgba(218, 165, 32, 0.9)',
+                            'rgba(160, 82, 45, 0.9)'
+                        ],
+                        hoverBorderColor: [
+                            'rgba(184, 115, 51, 1)',
+                            'rgba(139, 69, 19, 1)'
+                        ],
+                        hoverBorderWidth: 3
+                    }] 
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    legend: {
+                        display: false
+                    },
+                    cutoutPercentage: 60,
+                    animation: {
+                        animateScale: true,
+                        animateRotate: true
+                    },
+                    tooltips: {
+                        backgroundColor: 'rgba(101, 67, 33, 0.9)',
+                        titleFontFamily: "'Poppins', sans-serif",
+                        bodyFontFamily: "'Poppins', sans-serif",
+                        cornerRadius: 6,
+                        borderColor: '#DAA520',
+                        borderWidth: 1,
+                        callbacks: {
+                            label: function(tooltipItem, data) {
+                                var dataset = data.datasets[tooltipItem.datasetIndex];
+                                var total = dataset.data.reduce(function(previousValue, currentValue) {
+                                    return previousValue + currentValue;
+                                });
+                                var currentValue = dataset.data[tooltipItem.index];
+                                var percentage = Math.floor(((currentValue/total) * 100)+0.5);
+                                return data.labels[tooltipItem.index] + ': ' + currentValue + ' (' + percentage + '%)';
+                            }
+                        }
+                    }
+                }
+            }); 
+        }
+
+        function deleteUser(id) { 
+            if(!confirm("¿Eliminar usuario?")) return; 
+            fetch('/api/user/delete/' + id, { method: 'DELETE' })
+                .then(r=>r.json())
+                .then(d=>{ 
+                    alert(d.message); 
+                    if(d.success) location.reload(); 
+                }); 
+        }
+        
+        function saveUser() { 
+            let u = document.querySelector('[x-data]').__x.getUnobservedData().selectedUser; 
+            fetch('/api/user/update', { 
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'}, 
+                body: JSON.stringify({
+                    id:u.id, 
+                    username:u.username, 
+                    phone:u.phone, 
+                    country:u.country, 
+                    start_time:u.start, 
+                    end_time:u.end
+                }) 
+            })
+            .then(r=>r.json())
+            .then(d=>{ 
+                alert(d.message); 
+                if(d.success) location.reload(); 
+            }); 
+        }
+        
+        async function deleteFullRow(entryId, exitId) { 
+            if(!confirm("¿ELIMINAR TODO EL REGISTRO de este día?")) return; 
+            let promises = []; 
+            if(entryId) promises.push(fetch('/api/attendance/delete/' + entryId, { method: 'DELETE' })); 
+            if(exitId) promises.push(fetch('/api/attendance/delete/' + exitId, { method: 'DELETE' })); 
+            await Promise.all(promises); 
+            alert("Registro eliminado."); 
+            location.reload(); 
+        }
+        
+        function filterTable() { 
+            var filter = document.getElementById("searchInput").value.toUpperCase(); 
+            var tr = document.getElementById("attendanceTable").getElementsByTagName("tr"); 
+            for (var i=1; i<tr.length; i++) { 
+                var td = tr[i].getElementsByClassName("name-cell")[0]; 
+                if(td) tr[i].style.display = (td.textContent.toUpperCase().indexOf(filter) > -1) ? "" : "none"; 
+            } 
+        }
+        
+        const videoReg = document.getElementById('video-reg'); 
+        const canvasReg = document.getElementById('canvas-reg'); 
+        const ctxReg = canvasReg.getContext('2d'); 
+        const statusReg = document.getElementById('status-reg'); 
+        const btnCapture = document.getElementById('btn-capture'); 
+        let streamObj = null; 
+        let photos = [];
+        
+        function startCamera() { 
+            navigator.mediaDevices.getUserMedia({ video: true })
+                .then(stream => { 
+                    streamObj = stream; 
+                    videoReg.srcObject = stream; 
+                    statusReg.innerText = "Listo. Capturaremos 20 fotos."; 
+                    btnCapture.disabled = false; 
+                    photos = []; 
+                })
+                .catch(e => statusReg.innerText = "Error: " + e); 
+        }
+        
+        function stopCamera() { 
+            if (streamObj) { 
+                streamObj.getTracks().forEach(t => t.stop()); 
+                videoReg.srcObject = null; 
+            } 
+        }
+        
+        btnCapture.addEventListener('click', () => { 
+            if(!document.getElementById('reg-username').value) { 
+                alert("Ingresa usuario"); 
+                return; 
+            } 
+            btnCapture.disabled = true; 
+            takePhotos(0); 
+        });
+        
+        function takePhotos(c) { 
+            if(c >= 20) { 
+                submitReg(); 
+                return; 
+            } 
+            ctxReg.drawImage(videoReg, 0, 0, 280, 210); 
+            photos.push(canvasReg.toDataURL('image/jpeg', 0.8)); 
+            statusReg.innerText = `Capturando ${c+1}/20...`; 
+            setTimeout(() => takePhotos(c+1), 150); 
+        }
+        
+        function submitReg() { 
+            statusReg.innerText = "Guardando..."; 
+            fetch('/api/register', { 
+                method: 'POST', 
+                headers: {'Content-Type': 'application/json'}, 
+                body: JSON.stringify({ 
+                    username: document.getElementById('reg-username').value, 
+                    phone: document.getElementById('reg-phone').value, 
+                    country: document.getElementById('reg-country').value, 
+                    is_admin: document.getElementById('reg-is-admin').checked, 
+                    photos: photos 
+                }) 
+            })
+            .then(r=>r.json())
+            .then(d=> { 
+                alert(d.message); 
+                if(d.success) location.reload(); 
+                else { 
+                    btnCapture.disabled = false; 
+                    statusReg.innerText = "Error"; 
+                } 
+            }); 
+        }
+        
+        function retrainModel() {
+            if(!confirm("¿Reentrenar IA? Esto optimizará el reconocimiento facial.")) return;
+            const overlay = document.getElementById('loadingOverlay');
+            overlay.classList.remove('hidden'); 
+            overlay.classList.add('flex');
+            
+            // Añadir efecto de desvanecimiento al fondo principal
+            document.querySelector('body').style.filter = 'brightness(0.3)';
+            document.querySelector('body').style.transition = 'filter 0.5s ease';
+            
+            fetch('/api/retrain', {method: 'POST'})
+                .then(r=>r.json())
+                .then(d => { 
+                    alert(d.message); 
+                })
+                .finally(() => { 
+                    overlay.classList.add('hidden'); 
+                    overlay.classList.remove('flex');
+                    
+                    // Restaurar brillo normal
+                    document.querySelector('body').style.filter = 'brightness(1)';
+                });
+        }
+    </script>
+</body>
+</html>
