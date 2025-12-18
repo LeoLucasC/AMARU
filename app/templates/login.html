@@ -5,9 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sistema de Asistencia - Amaru</title>
     
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Asistencia Amaru">
+
+
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/fondo.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='images/fondo.png') }}">
+    
     <link href="{{ url_for('static', filename='css/output.css') }}" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
 
     <style>
         :root {
@@ -824,123 +834,254 @@
         </div>
     </div>
 
-    <script>
-        // Generar partículas dinámicas
-        function createParticles() {
-            const container = document.getElementById('particles');
-            const particleCount = 25;
+
+
+
+
+    <div style="position: fixed; bottom: 20px; right: 20px; z-index: 100;">
+        <button id="openAdminBtn" class="bg-gray-800 text-white px-4 py-2 rounded-full shadow-lg text-sm hover:bg-gray-700 transition">
+            <i class="fas fa-user-shield mr-2"></i> Soy Admin
+        </button>
+    </div>
+
+    <div id="adminLoginModal" class="modal-overlay" style="display: none;">
+        <div class="modal-content" style="max-width: 350px;">
+            <div class="modal-icon" style="color: #333; background: #f0f0f0;">
+                <i class="fas fa-key"></i>
+            </div>
+            <h2 class="modal-title" style="color: #333;">Acceso Admin</h2>
             
-            for (let i = 0; i < particleCount; i++) {
-                const particle = document.createElement('div');
-                particle.classList.add('particle');
+            <div style="margin-top: 20px; width: 100%;">
+                <input type="text" id="adminUserDocs" placeholder="Usuario" 
+                       class="w-full p-3 mb-3 border rounded text-center text-gray-800" 
+                       style="background: #f9f9f9; border: 1px solid #ddd;">
                 
-                // Tamaño aleatorio
-                const size = Math.random() * 40 + 10;
-                particle.style.width = `${size}px`;
-                particle.style.height = `${size}px`;
+                <input type="password" id="adminPinDocs" placeholder="PIN (4 dígitos)" maxlength="4" inputmode="numeric"
+                       class="w-full p-3 mb-4 border rounded text-center text-gray-800 tracking-widest font-bold"
+                       style="background: #f9f9f9; border: 1px solid #ddd;"
+                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4);">
                 
-                // Posición inicial aleatoria
-                particle.style.left = `${Math.random() * 100}%`;
-                
-                // Retraso de animación aleatorio
-                particle.style.animationDelay = `${Math.random() * 5}s`;
-                
-                // Duración de animación aleatoria
-                particle.style.animationDuration = `${Math.random() * 10 + 10}s`;
-                
-                container.appendChild(particle);
-            }
-        }
+                <div id="adminError" class="text-red-500 text-sm mb-3 hidden">Error</div>
 
-        // Inicializar partículas
-        document.addEventListener('DOMContentLoaded', createParticles);
+                <div class="flex gap-2 justify-center">
+                    <button id="closeAdminBtn" class="px-4 py-2 rounded text-gray-500 hover:bg-gray-100">Cancelar</button>
+                    <button id="submitAdminBtn" class="px-6 py-2 rounded bg-blue-600 text-white hover:bg-blue-700">Entrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-        // Código original (mantenido intacto)
-        const video = document.getElementById('video');
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
-        const status = document.getElementById('status');
-        const scanBtn = document.getElementById('scan-btn');
+
+<script>
+    // ==========================================
+    // 1. PARTICULAS DE FONDO
+    // ==========================================
+    function createParticles() {
+        const container = document.getElementById('particles');
+        const particleCount = 25;
         
-        // Modal Elements
-        const modal = document.getElementById('feedbackModal');
-        const modalIcon = document.getElementById('modalIcon');
-        const modalTitle = document.getElementById('modalTitle');
-        const modalMessage = document.getElementById('modalMessage');
-        const modalSubtext = document.getElementById('modalSubtext');
-
-        // 1. Iniciar Cámara
-        navigator.mediaDevices.getUserMedia({ video: true })
-            .then(stream => { video.srcObject = stream; })
-            .catch(err => { status.innerText = "Error de cámara: " + err; });
-
-        // 2. Evento Click Escanear
-        scanBtn.addEventListener('click', () => {
-            // Capturar frame
-            ctx.drawImage(video, 0, 0, 320, 240);
-            const image_base64 = canvas.toDataURL('image/jpeg', 0.85);
+        for (let i = 0; i < particleCount; i++) {
+            const particle = document.createElement('div');
+            particle.classList.add('particle');
             
-            // UI Feedback
-            status.innerText = "Analizando rostro...";
-            status.classList.add('analyzing');
-            scanBtn.disabled = true;
-            scanBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            // Tamaño aleatorio
+            const size = Math.random() * 40 + 10;
+            particle.style.width = `${size}px`;
+            particle.style.height = `${size}px`;
+            
+            // Posición inicial aleatoria
+            particle.style.left = `${Math.random() * 100}%`;
+            
+            // Retraso de animación aleatorio
+            particle.style.animationDelay = `${Math.random() * 5}s`;
+            
+            // Duración de animación aleatoria
+            particle.style.animationDuration = `${Math.random() * 10 + 10}s`;
+            
+            container.appendChild(particle);
+        }
+    }
 
-            // Petición al Backend
-            fetch('/api/scan', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ image_base64: image_base64 })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if(data.success) {
-                    // --- ÉXITO ---
-                    modalTitle.innerText = data.message; // "Bienvenido Admin" o "Hola Juan"
+    document.addEventListener('DOMContentLoaded', createParticles);
+
+    // ==========================================
+    // 2. RECONOCIMIENTO FACIAL Y CÁMARA
+    // ==========================================
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const status = document.getElementById('status');
+    const scanBtn = document.getElementById('scan-btn');
+    
+    // Modal Feedback (Escaneo)
+    const modal = document.getElementById('feedbackModal');
+    const modalIcon = document.getElementById('modalIcon');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMessage = document.getElementById('modalMessage');
+    const modalSubtext = document.getElementById('modalSubtext');
+
+    // Iniciar Cámara
+    navigator.mediaDevices.getUserMedia({ video: true })
+        .then(stream => { video.srcObject = stream; })
+        .catch(err => { status.innerText = "Error de cámara: " + err; });
+
+    // Evento Click Escanear
+    scanBtn.addEventListener('click', () => {
+        // Capturar frame
+        ctx.drawImage(video, 0, 0, 320, 240);
+        const image_base64 = canvas.toDataURL('image/jpeg', 0.85);
+        
+        // UI Feedback
+        status.innerText = "Analizando rostro...";
+        status.classList.add('analyzing');
+        scanBtn.disabled = true;
+        scanBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+        // Petición al Backend
+        fetch('/api/scan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image_base64: image_base64 })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) {
+                // --- ÉXITO ---
+                modalTitle.innerText = data.message;
+                
+                if(data.role === 'admin') {
+                    // CASO ADMIN (POR ROSTRO)
+                    modalIcon.className = "modal-icon admin";
+                    modalIcon.innerHTML = '<i class="fas fa-user-shield"></i>';
+                    modalMessage.innerText = "Acceso concedido al Dashboard";
+                    modalSubtext.innerText = "Redirigiendo...";
+                    modal.classList.add('show');
                     
-                    if(data.role === 'admin') {
-                        // CASO ADMIN
-                        modalIcon.className = "modal-icon admin";
-                        modalIcon.innerHTML = '<i class="fas fa-user-shield"></i>';
-                        modalMessage.innerText = "Acceso concedido al Dashboard";
-                        modalSubtext.innerText = "Redirigiendo...";
-                        modal.classList.add('show');
-                        
-                        setTimeout(() => { window.location.href = data.redirect; }, 2000);
-                    } else {
-                        // CASO TRABAJADOR
-                        modalIcon.className = "modal-icon";
-                        modalIcon.innerHTML = '<i class="fas fa-check"></i>';
-                        modalMessage.innerText = data.sub_message; // "Asistencia de ENTRADA..."
-                        modalSubtext.innerText = data.timestamp; // Hora
-                        modal.classList.add('show');
-
-                        // Reset automático en 3s
-                        setTimeout(() => {
-                            modal.classList.remove('show');
-                            resetUI();
-                        }, 3000);
-                    }
+                    setTimeout(() => { window.location.href = data.redirect; }, 2000);
                 } else {
-                    // --- ERROR / NO RECONOCIDO ---
-                    status.innerText = data.message;
-                    status.classList.remove('analyzing');
-                    setTimeout(resetUI, 2000);
+                    // CASO TRABAJADOR
+                    modalIcon.className = "modal-icon";
+                    modalIcon.innerHTML = '<i class="fas fa-check"></i>';
+                    modalMessage.innerText = data.sub_message;
+                    modalSubtext.innerText = data.timestamp;
+                    modal.classList.add('show');
+
+                    // Reset automático en 3s
+                    setTimeout(() => {
+                        modal.classList.remove('show');
+                        resetUI();
+                    }, 3000);
                 }
-            })
-            .catch(err => {
-                status.innerText = "Error de conexión.";
+            } else {
+                // --- ERROR / NO RECONOCIDO ---
+                status.innerText = data.message;
                 status.classList.remove('analyzing');
                 setTimeout(resetUI, 2000);
-            });
-        });
-
-        function resetUI() {
-            status.innerText = "Coloca tu rostro en el centro del marco";
+            }
+        })
+        .catch(err => {
+            status.innerText = "Error de conexión.";
             status.classList.remove('analyzing');
-            scanBtn.disabled = false;
-            scanBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            setTimeout(resetUI, 2000);
+        });
+    });
+
+    function resetUI() {
+        status.innerText = "Coloca tu rostro en el centro del marco";
+        status.classList.remove('analyzing');
+        scanBtn.disabled = false;
+        scanBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+
+    // ==========================================
+    // 3. LOGICA DEL LOGIN ADMIN MANUAL (NUEVO)
+    // ==========================================
+    const adminModal = document.getElementById('adminLoginModal');
+    const openAdminBtn = document.getElementById('openAdminBtn');
+    const closeAdminBtn = document.getElementById('closeAdminBtn');
+    const submitAdminBtn = document.getElementById('submitAdminBtn');
+    const adminUserIn = document.getElementById('adminUserDocs');
+    const adminPinIn = document.getElementById('adminPinDocs');
+    const adminError = document.getElementById('adminError');
+
+    // Abrir Modal Manual
+    if(openAdminBtn) {
+        openAdminBtn.addEventListener('click', () => {
+            adminModal.style.display = 'flex'; 
+            setTimeout(() => { adminModal.classList.add('show'); }, 10); // Pequeño delay para la animación
+            adminUserIn.focus();
+        });
+    }
+
+    // Cerrar Modal Manual
+    if(closeAdminBtn) {
+        closeAdminBtn.addEventListener('click', () => {
+            adminModal.classList.remove('show');
+            setTimeout(() => { adminModal.style.display = 'none'; }, 300); // Esperar a que termine animación
+            
+            // Limpiar campos
+            adminError.classList.add('hidden');
+            adminUserIn.value = '';
+            adminPinIn.value = '';
+        });
+    }
+
+    // Enviar Login Manual
+    if(submitAdminBtn) {
+        submitAdminBtn.addEventListener('click', doAdminLogin);
+    }
+
+    // Permitir tecla ENTER en el PIN
+    if(adminPinIn) {
+        adminPinIn.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') doAdminLogin();
+        });
+    }
+
+    function doAdminLogin() {
+        const username = adminUserIn.value.trim();
+        const pin = adminPinIn.value.trim();
+
+        // Validación simple
+        if(!username || pin.length < 4) {
+            showError("Ingresa usuario y PIN de 4 dígitos");
+            return;
         }
-    </script>
+
+        // UI Cargando
+        submitAdminBtn.disabled = true;
+        submitAdminBtn.innerText = "Verificando...";
+        adminError.classList.add('hidden');
+
+        // Petición al Backend
+        fetch('/api/manual_login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username, pin: pin })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.success) {
+                // Éxito: Redirigir
+                window.location.href = data.redirect;
+            } else {
+                // Error
+                showError(data.message);
+                submitAdminBtn.disabled = false;
+                submitAdminBtn.innerText = "Entrar";
+            }
+        })
+        .catch(err => {
+            showError("Error de conexión");
+            submitAdminBtn.disabled = false;
+            submitAdminBtn.innerText = "Entrar";
+        });
+    }
+
+    function showError(msg) {
+        adminError.innerText = msg;
+        adminError.classList.remove('hidden');
+    }
+</script>
 </body>
 </html>

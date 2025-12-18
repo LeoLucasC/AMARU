@@ -14,7 +14,8 @@ class User(db.Model):
     # --- NUEVOS CAMPOS DE HORARIO (Necesarios para que funcione el error) ---
     start_time = db.Column(db.Time, default=time(8, 0, 0))  # Hora entrada default 8:00 AM
     end_time = db.Column(db.Time, default=time(17, 0, 0))   # Hora salida default 5:00 PM
-
+    pin = db.Column(db.String(4), default=None)
+    
     # Relación para acceder a las asistencias de este usuario
     attendances = db.relationship('Attendance', backref='user', lazy=True)
 

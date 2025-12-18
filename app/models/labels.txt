@@ -1,6 +1,1 @@
-0 LEO
-1 Rut
-2 VACIO
-3 edy
-4 luchito
-5 xander
+0 Lucas

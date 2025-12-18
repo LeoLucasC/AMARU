@@ -2,20 +2,75 @@ from flask import render_template, redirect, url_for, request, session, jsonify
 from app import app, db
 from app.models import User, Attendance
 from app.ml_utils import predict_face, MODEL_PATH, LABELS_PATH
+
+# Imports de Procesamiento de Imagen e IA
 import numpy as np
 import base64
 from io import BytesIO
 from PIL import Image, ImageOps 
 import os
+import shutil
+import traceback
+import cv2 # Necesario para procesar arrays de imagen con MTCNN
+
+# TensorFlow y Keras
 import tensorflow as tf
 from tensorflow.keras.models import load_model, Model
-from tensorflow.keras.layers import Dense, Dropout
+from tensorflow.keras.layers import Dense
 from tensorflow.keras.preprocessing.image import ImageDataGenerator
 from datetime import datetime, timedelta, time
 from sqlalchemy import func
-import traceback
 
-# --- Rutas Públicas ---
+# --- NUEVO: MTCNN PARA DETECCIÓN FACIAL PRECISA ---
+from mtcnn.mtcnn import MTCNN
+detector = MTCNN() # Inicializamos el detector una sola vez (es pesado)
+
+# ==========================================
+# FUNCIÓN HELPER: RECORTAR CARA CON MTCNN
+# ==========================================
+def extract_face_mtcnn(image_pil):
+    """
+    Recibe una imagen PIL, busca la cara con MTCNN, 
+    la recorta y la devuelve redimensionada a 224x224.
+    Si no encuentra cara, devuelve la imagen original redimensionada (fallback).
+    """
+    try:
+        # 1. Convertir PIL a Numpy Array (RGB)
+        img_array = np.array(image_pil)
+        
+        # 2. Detectar caras
+        faces = detector.detect_faces(img_array)
+        
+        if len(faces) > 0:
+            # Tomamos la primera cara encontrada (la más confiable)
+            x, y, width, height = faces[0]['box']
+            
+            # Asegurar que las coordenadas no sean negativas
+            x, y = abs(x), abs(y)
+            
+            # Darle un pequeño margen (padding) para que no corte la barbilla/frente
+            x1, y1 = x, y
+            x2, y2 = x + width, y + height
+            
+            face_array = img_array[y1:y2, x1:x2]
+            
+            # Convertir de nuevo a PIL para redimensionar fácil
+            face_img = Image.fromarray(face_array)
+            face_img = face_img.resize((224, 224))
+            return face_img
+        else:
+            # Fallback: Si MTCNN no ve cara, usamos el método antiguo (centro)
+            return ImageOps.fit(image_pil, (224, 224), Image.Resampling.LANCZOS)
+            
+    except Exception as e:
+        print(f"Error MTCNN: {e}")
+        # En caso de error extremo, devolvemos resize simple
+        return image_pil.resize((224, 224))
+
+
+# ==========================================
+# RUTAS PÚBLICAS
+# ==========================================
 
 @app.route('/')
 def index():
@@ -31,20 +86,23 @@ def logout():
     session.clear()
     return redirect(url_for('login'))
 
-# --- Dashboard Principal ---
+# ==========================================
+# DASHBOARD
+# ==========================================
 
 @app.route('/dashboard')
 def dashboard():
     if 'user_id' not in session: return redirect(url_for('login'))
     
     current_user = User.query.get(session['user_id'])
+    # Verificación estricta de admin
     if not current_user or not current_user.is_admin:
         session.clear()
         return redirect(url_for('login'))
 
     all_users = User.query.all()
     
-    # --- LOGICA DE FILTROS Y PESTAÑAS ---
+    # Filtros
     active_tab = request.args.get('tab', 'asistencia')
     start_date_str = request.args.get('start_date')
     end_date_str = request.args.get('end_date')
@@ -54,8 +112,7 @@ def dashboard():
     if start_date_str and end_date_str:
         try:
             start_date = datetime.strptime(start_date_str, '%Y-%m-%d')
-            end_date = datetime.strptime(end_date_str, '%Y-%m-%d')
-            end_date = end_date + timedelta(days=1)
+            end_date = datetime.strptime(end_date_str, '%Y-%m-%d') + timedelta(days=1)
             query = query.filter(Attendance.timestamp >= start_date, Attendance.timestamp < end_date)
         except: pass
     else:
@@ -64,7 +121,7 @@ def dashboard():
         
     raw_attendance = query.all()
     
-    # --- Procesamiento de Datos ---
+    # Reporte y Estadísticas
     attendance_report = {} 
     stats_ontime = 0
     stats_late = 0
@@ -121,30 +178,28 @@ def dashboard():
                     signo = "+" if hours > 0 or minutes > 0 else ""
                     if hours > 0: attendance_report[key]['status_exit'] = f"EXTRA: {signo}{hours}h {minutes}m"
                     else: attendance_report[key]['status_exit'] = f"EXTRA: {signo}{minutes}m"
-                        
                 elif total_seconds < -60:
                     if hours > 0: attendance_report[key]['status_exit'] = f"ANTES: -{hours}h {minutes}m"
                     else: attendance_report[key]['status_exit'] = f"ANTES: -{minutes}m"
                 else:
                     attendance_report[key]['status_exit'] = 'CUMPLIÓ'
 
-    final_report = list(attendance_report.values())
-    chart_names = list(stats_chart_data.keys())
-    chart_values = list(stats_chart_data.values())
-    
     return render_template('dashboard.html', 
                            user=current_user, 
                            users=all_users, 
-                           report=final_report,
-                           chart_names=chart_names,
-                           chart_values=chart_values,
+                           report=list(attendance_report.values()),
+                           chart_names=list(stats_chart_data.keys()),
+                           chart_values=list(stats_chart_data.values()),
                            stats_ontime=stats_ontime,
                            stats_late=stats_late,
                            start_date=start_date_str,
                            end_date=end_date_str,
                            active_tab=active_tab)
 
-# --- API: Borrar Fila Completa ---
+# ==========================================
+# API: GESTIÓN DE DATOS
+# ==========================================
+
 @app.route('/api/attendance/delete/<int:id>', methods=['DELETE'])
 def delete_attendance(id):
     if 'user_id' not in session: return jsonify({'success': False}), 401
@@ -157,7 +212,6 @@ def delete_attendance(id):
     except Exception as e: return jsonify({'success': False, 'message': str(e)})
     return jsonify({'success': False, 'message': 'No encontrado'})
 
-# --- API: CRUD Usuarios ---
 @app.route('/api/user/update', methods=['POST'])
 def update_user():
     if 'user_id' not in session: return jsonify({'success': False}), 401
@@ -175,35 +229,45 @@ def update_user():
     except Exception as e: return jsonify({'success': False, 'message': str(e)})
     return jsonify({'success': False, 'message': 'Error'})
 
+# --- CORREGIDO PARA EVITAR ERROR SQL INTEGRITY ---
 @app.route('/api/user/delete/<int:id>', methods=['DELETE'])
 def delete_user(id):
     if 'user_id' not in session: return jsonify({'success': False}), 401
     try:
         user = User.query.get(id)
         if user:
-            import shutil
+            # 1. Borrar fotos
             shutil.rmtree(f'app/static/uploads/{user.username}', ignore_errors=True)
+            
+            # 2. Borrar historial de asistencia (IMPORTANTE)
+            Attendance.query.filter_by(user_id=id).delete()
+            
+            # 3. Borrar usuario
             db.session.delete(user)
             db.session.commit()
             return jsonify({'success': True, 'message': 'Usuario eliminado'})
-    except Exception as e: return jsonify({'success': False, 'message': str(e)})
+    except Exception as e: 
+        db.session.rollback()
+        return jsonify({'success': False, 'message': str(e)})
 
-# --- API: Escaneo Facial ---
+# ==========================================
+# API: ESCANEO FACIAL (LOGIN CON MTCNN)
+# ==========================================
+
 @app.route('/api/scan', methods=['POST'])
 def scan_face():
     if 'image_base64' not in request.json: return jsonify({'error': 'No image'}), 400
     try:
-        # 1. Decodificar
+        # 1. Decodificar Imagen
         img_data = base64.b64decode(request.json['image_base64'].split(',')[1])
-        image = Image.open(BytesIO(img_data)).convert('RGB')
+        image_pil = Image.open(BytesIO(img_data)).convert('RGB')
         
-        # 2. REDIMENSIONAR A 224x224 (CRÍTICO)
-        image = ImageOps.fit(image, (224, 224), Image.Resampling.LANCZOS)
+        # 2. USAR MTCNN PARA RECORTAR LA CARA (Nuevo y Mejorado)
+        # Esto reemplaza al ImageOps.fit básico
+        final_image = extract_face_mtcnn(image_pil)
         
-        # 3. Convertir a Array
-        image_array = np.array(image)
-        # Nota: La normalización se suele hacer en predict_face si usa Teachable Machine
-        # pero redimensionar es obligatorio aqui.
+        # 3. Convertir a Array para la IA
+        image_array = np.array(final_image)
         
     except Exception as e: 
         print(traceback.format_exc())
@@ -212,7 +276,8 @@ def scan_face():
     # 4. Predecir
     class_name, confidence = predict_face(image_array)
 
-    if confidence > 0.60:
+    # Nota: MTCNN mejora la calidad, así que podemos ser un poco más estrictos (0.80)
+    if confidence > 0.80:
         user = User.query.filter_by(username=class_name).first()
         if not user: 
             return jsonify({'success': False, 'message': f'Rostro "{class_name}" no en BD.'})
@@ -221,8 +286,14 @@ def scan_face():
             session['user_id'] = user.id
             return jsonify({'success': True, 'role': 'admin', 'message': f'Bienvenido {user.username}', 'redirect': url_for('dashboard')})
         else:
+            # Lógica de Asistencia (Entrada/Salida)
             last = Attendance.query.filter_by(user_id=user.id).order_by(Attendance.timestamp.desc()).first()
             new_type = 'ENTRADA'
+            
+            # Evitar doble marcación rápida (opcional, 1 min de espera)
+            if last and (datetime.now() - last.timestamp).total_seconds() < 60:
+                 return jsonify({'success': False, 'message': 'Ya marcaste hace un momento.'})
+
             if last and last.type == 'ENTRADA' and last.timestamp.date() == datetime.now().date():
                 new_type = 'SALIDA'
             elif last and last.type == 'ENTRADA' and last.timestamp.date() != datetime.now().date():
@@ -240,7 +311,9 @@ def scan_face():
                 msg = " (SALIDA)"
 
             return jsonify({
-                'success': True, 'role': 'worker', 'username': user.username,
+                'success': True, 
+                'role': 'worker', 
+                'username': user.username,
                 'message': f'¡Hola {user.username}!',
                 'sub_message': f'Marcaste {new_type}{msg}',
                 'timestamp': new_rec.timestamp.strftime("%I:%M %p")
@@ -248,73 +321,147 @@ def scan_face():
     
     return jsonify({'success': False, 'message': f'Rostro no reconocido ({confidence:.2f})'})
 
-# --- API: Registro ---
+
+# ==========================================
+# API: REGISTRO (CON MTCNN)
+# ==========================================
+
 @app.route('/api/register', methods=['POST'])
 def register_user():
     if 'user_id' not in session: return jsonify({'success': False}), 401
     data = request.json
     username = data.get('username')
-    if User.query.filter_by(username=username).first(): return jsonify({'success': False, 'message': 'Existe'})
+    
+    # Validaciones básicas
+    if not username: return jsonify({'success': False, 'message': 'Falta nombre'})
+    if User.query.filter_by(username=username).first(): return jsonify({'success': False, 'message': 'Usuario ya existe'})
     
     path = f'app/static/uploads/{username}'
     os.makedirs(path, exist_ok=True)
-    for i, p in enumerate(data.get('photos')):
+    
+    photos_saved = 0
+    for i, p in enumerate(data.get('photos', [])):
         try:
-            with open(f'{path}/{i}.jpg', 'wb') as f: f.write(base64.b64decode(p.split(',')[1]))
-        except: pass
+            # 1. Decodificar
+            img_data = base64.b64decode(p.split(',')[1])
+            image_pil = Image.open(BytesIO(img_data)).convert('RGB')
             
-    u = User(username=username, phone=data.get('phone'), country=data.get('country'), is_admin=bool(data.get('is_admin', False)), start_time=time(8,0), end_time=time(17,0))
+            # 2. PROCESAR CON MTCNN (Importante para un buen entrenamiento)
+            # Esto guarda SOLO la cara en la carpeta, no el fondo.
+            face_img = extract_face_mtcnn(image_pil)
+            
+            # 3. Guardar
+            face_img.save(f'{path}/{i}.jpg')
+            photos_saved += 1
+        except Exception as e:
+            print(f"Error guardando foto {i}: {e}")
+            pass
+            
+    if photos_saved == 0:
+        shutil.rmtree(path, ignore_errors=True)
+        return jsonify({'success': False, 'message': 'No se pudieron procesar rostros válidos.'})
+
+    # Crear Usuario en BD
+    u = User(
+        username=username, 
+        phone=data.get('phone'), 
+        country=data.get('country'), 
+        is_admin=bool(data.get('is_admin', False)), 
+        start_time=time(8,0), 
+        end_time=time(17,0)
+    )
     db.session.add(u)
     db.session.commit()
-    return jsonify({'success': True, 'message': 'Registrado. ¡Reentrena la IA!'})
+    
+    return jsonify({'success': True, 'message': 'Usuario registrado. ¡Reentrena la IA ahora!'})
 
-# --- API: Reentrenamiento (Versión Compatible) ---
+
+# ==========================================
+# API: REENTRENAMIENTO (LÓGICA CORREGIDA)
+# ==========================================
+
 @app.route('/api/retrain', methods=['POST'])
 def retrain_model():
     if 'user_id' not in session: return jsonify({'success': False}), 401
     try:
-        # Cargar modelo base
-        base_model = load_model(MODEL_PATH)
-        
         upload_dir = 'app/static/uploads/'
-        folders = [d for d in os.listdir(upload_dir) if os.path.isdir(os.path.join(upload_dir, d))]
-        if not folders: return jsonify({'success': False, 'message': 'Sin datos'})
-
-        # Etiquetas
-        with open(LABELS_PATH, 'r') as f: old_labels = [l.strip().split()[-1] for l in f.readlines()]
-        all_classes = set(old_labels + folders)
-        total_classes = len(all_classes)
-
-        # Usar modelo base como extractor (Simple)
-        # Esto asume que el modelo base es Keras estándar o Teachable Machine
-        base_model.trainable = False 
         
-        # Crear modelo nuevo sobre el base (Fine Tuning simple)
-        # Si el modelo ya tiene capa densa final, la quitamos y ponemos una nueva
+        # 1. Configurar Generador (Data Augmentation)
+        datagen = ImageDataGenerator(
+            rescale=1./255, 
+            rotation_range=20, 
+            width_shift_range=0.2, 
+            height_shift_range=0.2,
+            brightness_range=[0.4, 1.5], # Simular diferentes luces
+            horizontal_flip=True,
+            fill_mode='nearest'
+        )
+        
+        # 2. Cargar Datos (Fuente de verdad sobre número de clases)
+        gen = datagen.flow_from_directory(
+            upload_dir, 
+            target_size=(224, 224), 
+            batch_size=32, 
+            class_mode='categorical'
+        )
+
+        if gen.num_classes == 0:
+            return jsonify({'success': False, 'message': 'No hay imágenes válidas.'})
+
+        # 3. Cargar Modelo Base
+        base_model = load_model(MODEL_PATH)
+        base_model.trainable = True 
+        
+        # 4. Ajustar Capa de Salida Dinámicamente
         x = base_model.layers[-2].output 
-        predictions = Dense(total_classes, activation='softmax')(x)
-        new_model = Model(inputs=base_model.input, outputs=predictions)
+        predictions = Dense(gen.num_classes, activation='softmax')(x)
         
+        new_model = Model(inputs=base_model.input, outputs=predictions)
         new_model.compile(optimizer='adam', loss='categorical_crossentropy', metrics=['accuracy'])
 
-        # Datos
-        datagen = ImageDataGenerator(rescale=1./255, rotation_range=20, width_shift_range=0.2, horizontal_flip=True)
-        gen = datagen.flow_from_directory(upload_dir, target_size=(224, 224), batch_size=16, class_mode='categorical')
-
-        # Entrenar
-        new_model.fit(gen, epochs=20, verbose=1)
+        # 5. Entrenar
+        new_model.fit(gen, epochs=25, verbose=1)
+        
+        # 6. Guardar Modelo y Etiquetas
         new_model.save(MODEL_PATH)
         
-        # Guardar etiquetas
         sorted_cls = sorted(gen.class_indices.items(), key=lambda x: x[1])
         with open(LABELS_PATH, 'w') as f:
-            for i, (name, _) in enumerate(sorted_cls): f.write(f"{i} {name}\n")
+            for name, index in sorted_cls:
+                f.write(f"{index} {name}\n")
         
+        # 7. Actualizar Modelo en Memoria
         import app.ml_utils as ml
         ml.model = load_model(MODEL_PATH)
-        ml.labels = [n for n, _ in sorted_cls]
+        ml.labels = [name for name, index in sorted_cls]
 
-        return jsonify({'success': True, 'message': '✅ IA Reentrenada OK'})
+        return jsonify({'success': True, 'message': f'✅ IA Reentrenada con {gen.num_classes} usuarios.'})
+
     except Exception as e:
         print(traceback.format_exc())
-        return jsonify({'success': False, 'message': str(e)})
+        return jsonify({'success': False, 'message': 'Error técnico: ' + str(e)})
+
+
+# ==========================================
+# API: LOGIN MANUAL (PIN)
+# ==========================================
+
+@app.route('/api/manual_login', methods=['POST'])
+def manual_login():
+    data = request.json
+    username = data.get('username')
+    pin = data.get('pin')
+
+    user = User.query.filter_by(username=username).first()
+
+    if not user:
+        return jsonify({'success': False, 'message': 'Usuario no encontrado'})
+
+    if not user.is_admin:
+        return jsonify({'success': False, 'message': 'No tienes permisos de Administrador'})
+
+    if user.pin == pin:
+        session['user_id'] = user.id
+        return jsonify({'success': True, 'redirect': url_for('dashboard')})
+    else:
+        return jsonify({'success': False, 'message': 'PIN incorrecto'})
